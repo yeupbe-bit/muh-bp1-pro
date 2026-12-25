@@ -1,7 +1,12 @@
 package app.bp1;
 
 import android.Manifest;
-import android.app.Activity;
+import android.app.*;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.bluetooth.*;
 import android.content.pm.PackageManager;
 import android.os.*;
@@ -16,75 +21,113 @@ public class MainActivity extends Activity {
   private final ExecutorService io = Executors.newSingleThreadExecutor();
   private final Handler ui = new Handler(Looper.getMainLooper());
   private volatile BluetoothSocket socket;
+  static final int BG = 0xFF0E1422, CARD = 0xFF1A2235, ACCENT = 0xFF5B8CFF, TEXT = 0xFFF2F5FF, DIM = 0xFF8D99B5, CHIP = 0xFF263049;
   private LinearLayout root;
-  private TextView status, battery, anc, log;
-  private String left = "?", right = "?", box = "?";
+  private SharedPreferences prefs;
+  private TextView status, log, saved;
+  private final TextView[] level = new TextView[3];
+  private final boolean[] warned = new boolean[3];
+  private Button[] ancChips, eqChips, spatialChips;
+  private Switch inEar, game;
+  private final LinearLayout[] pages = new LinearLayout[3];
+  private volatile boolean wanted, busy;
 
   private final Runnable poll = new Runnable() {
     public void run() {
       if (socket != null) send("BA33", false);
+      else if (wanted && !busy) connect();
       ui.postDelayed(this, 4000);
     }
   };
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
-    root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-    root.setPadding(40, 40, 40, 40);
+    prefs = getSharedPreferences("bp1", MODE_PRIVATE);
+    wanted = prefs.getBoolean("auto", false);
+    getWindow().setStatusBarColor(BG);
+    getWindow().setNavigationBarColor(BG);
+    LinearLayout main = column();
+    main.setPadding(dp(16), dp(20), dp(16), dp(20));
     ScrollView scroll = new ScrollView(this);
     scroll.setFitsSystemWindows(true);
-    scroll.addView(root);
+    scroll.setBackgroundColor(BG);
+    scroll.addView(main);
     setContentView(scroll);
+    root = main;
 
-    status = text("Not connected");
-    button(root, "Connect", this::connect);
-    battery = text("Battery: waiting");
+    text("Bass BP1 Pro", 28, TEXT);
+    status = text("Not connected", 14, DIM);
+    button(root, "Connect", () -> { wanted = true; prefs.edit().putBoolean("auto", true).apply(); connect(); }, ACCENT);
 
+    LinearLayout cells = row(card(main));
+    String[] who = {"Left", "Right", "Case"};
+    for (int i = 0; i < 3; i++) {
+      root = column();
+      cells.addView(root, new LinearLayout.LayoutParams(0, -2, 1));
+      level[i] = text("–", 30, TEXT);
+      level[i].setGravity(Gravity.CENTER);
+      text(who[i], 13, DIM).setGravity(Gravity.CENTER);
+    }
+
+    root = main;
+    LinearLayout tabs = row(main);
+    Button[] tab = new Button[3];
+    String[] tabNames = {"Sound", "Equaliser", "Controls"};
+    for (int i = 0; i < 3; i++) {
+      final int n = i;
+      tab[i] = button(tabs, tabNames[i], () -> { select(tab, n); for (int k = 0; k < 3; k++) pages[k].setVisibility(k == n ? View.VISIBLE : View.GONE); }, CHIP);
+    }
+    for (int i = 0; i < 3; i++) {
+      pages[i] = column();
+      main.addView(pages[i]);
+      pages[i].setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+    }
+    select(tab, 0);
+
+    card(pages[0]);
     title("Noise control");
-    anc = text("");
-    LinearLayout r = row();
-    button(r, "Cancel", () -> send("BA3401FF", true));
-    button(r, "Transparency", () -> send("BA3402FF", true));
-    button(r, "Off", () -> send("BA3400FF", true));
-    text("Cancelling strength");
-    SeekBar strength = slider(100, 50);
-    button(root, "Apply strength", () -> send("BA3401" + hex(strength.getProgress()), true));
+    ancChips = chips(new String[]{"Off", "Cancel", "Transparent"}, i -> send("BA340" + i + "FF", true));
+    text("Cancelling strength", 14, DIM);
+    SeekBar strength = slider(100, 50, p -> {}, p -> send("BA3401" + hex(p), true));
+    card(pages[0]);
+    title("8D / spatial");
+    spatialChips = chips(new String[]{"Off", "Music", "Cinema"}, i -> send("BA430" + i, true));
 
-    title("EQ presets");
-    Spinner preset = spinner("0", "1", "2", "3", "4", "5", "6", "7");
-    button(root, "Use preset", () -> send("BA31" + hex(preset.getSelectedItemPosition()), true));
-
-    title("Custom EQ (experimental)");
+    card(pages[1]);
+    title("Presets");
+    text("Press and hold to rename", 13, DIM);
+    eqChips = new Button[8];
+    LinearLayout r = null;
+    for (int i = 0; i < 8; i++) {
+      final int n = i;
+      if (i % 2 == 0) r = row(root);
+      eqChips[i] = button(r, prefs.getString("eq" + i, "Preset " + i), () -> { select(eqChips, n); send("BA31" + hex(n), true); }, CHIP);
+      eqChips[i].setOnLongClickListener(v -> { rename(n); return true; });
+    }
+    card(pages[1]);
+    title("Custom (experimental)");
     int[] freq = {100, 200, 400, 800, 1000, 3000, 6000, 10000};
     SeekBar[] bands = new SeekBar[8];
     for (int i = 0; i < 8; i++) {
-      TextView label = text(freq[i] + " Hz: 0 dB");
-      bands[i] = slider(24, 12);
-      final int f = freq[i];
-      bands[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-        public void onProgressChanged(SeekBar s, int p, boolean u) { label.setText(f + " Hz: " + (p - 12) + " dB"); }
-        public void onStartTrackingTouch(SeekBar s) {}
-        public void onStopTrackingTouch(SeekBar s) {}
-      });
+      final int n = i;
+      TextView label = text("", 14, DIM);
+      java.util.function.IntConsumer show = p -> label.setText(freq[n] + " Hz   " + (p - 12) + " dB");
+      int start = prefs.getInt("band" + i, 12);
+      show.accept(start);
+      bands[i] = slider(24, start, show, p -> prefs.edit().putInt("band" + n, p).apply());
     }
-    button(root, "Upload custom EQ", () -> {
+    button(root, "Upload to earbuds", () -> {
       StringBuilder s = new StringBuilder("BA3108");
       for (int i = 0; i < 8; i++)
         s.append(le(freq[i])).append(le((bands[i].getProgress() - 12) * 10 + 120)).append(le(10)).append("0100");
       send(s.toString(), true);
-    });
+    }, ACCENT);
 
-    title("8D / spatial");
-    r = row();
-    button(r, "Off", () -> send("BA4300", true));
-    button(r, "Music", () -> send("BA4301", true));
-    button(r, "Cinema", () -> send("BA4302", true));
-
-    title("Extras");
-    toggle("In-ear detection", "BA26");
-    toggle("Low-latency game mode", "BA24");
-
+    card(pages[2]);
+    title("Switches");
+    inEar = toggle("In-ear detection", "BA26");
+    game = toggle("Low-latency game mode", "BA24");
+    card(pages[2]);
     title("Gestures");
     Spinner click = spinner("Single tap", "Double tap", "Triple tap", "Long press");
     Spinner side = spinner("Left", "Right", "Both");
@@ -93,17 +136,27 @@ public class MainActivity extends Activity {
     int[] ids = {0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 13};
     Spinner action = spinner(names);
     button(root, "Save gesture", () -> {
+      if (socket == null) { status.setText("Connect first"); return; }
       String[] ops = {"01", "03", "00", "04"};
       String f = hex(ids[action.getSelectedItemPosition()]);
-      int s = side.getSelectedItemPosition();
-      send("BA22" + ops[click.getSelectedItemPosition()] + (s == 1 ? "FF" : f) + (s == 0 ? "FF" : f), true);
-    });
-
+      int c = click.getSelectedItemPosition(), sd = side.getSelectedItemPosition();
+      send("BA22" + ops[c] + (sd == 1 ? "FF" : f) + (sd == 0 ? "FF" : f), true);
+      SharedPreferences.Editor e = prefs.edit();
+      for (int k = 0; k < 2; k++)
+        if (sd == 2 || sd == k) e.putString("g" + c + k, names[action.getSelectedItemPosition()]);
+      e.apply();
+      showGestures();
+    }, ACCENT);
+    saved = text("", 14, DIM);
+    showGestures();
+    card(pages[2]);
     title("Log");
-    log = text("");
+    log = text("", 12, DIM);
+    root = main;
 
-    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
-      requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 1);
+    getSystemService(NotificationManager.class).createNotificationChannel(
+        new NotificationChannel("battery", "Low battery", NotificationManager.IMPORTANCE_DEFAULT));
+    requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, "android.permission.POST_NOTIFICATIONS"}, 1);
     ui.post(poll);
   }
 
@@ -112,14 +165,17 @@ public class MainActivity extends Activity {
       status.setText("Allow Nearby devices for this app in Settings");
       return;
     }
+    if (busy) return;
+    busy = true;
     status.setText("Connecting…");
     io.execute(() -> {
       close();
       BluetoothAdapter a = getSystemService(BluetoothManager.class).getAdapter();
       BluetoothDevice buds = null;
+      if (!a.isEnabled()) { busy = false; show("Turn Bluetooth on"); return; }
       for (BluetoothDevice d : a.getBondedDevices())
         if (d.getName() != null && d.getName().contains("BP1")) buds = d;
-      if (buds == null) { show("Pair your BP1 Pro in Android Bluetooth settings first"); return; }
+      if (buds == null) { busy = false; show("Pair your BP1 Pro in Android Bluetooth settings first"); return; }
       // standard serial service first, then the channels the Linux tool found
       for (int ch : new int[]{0, 1, 2, 3, 8}) {
         BluetoothSocket s = null;
@@ -133,6 +189,8 @@ public class MainActivity extends Activity {
           for (int t = 0; t < 30 && in.available() == 0; t++) Thread.sleep(50);
           if (in.available() == 0) throw new IOException("no reply");
           socket = s;
+          busy = false;
+          for (String q : new String[]{"BA23", "BA25", "BA42"}) { s.getOutputStream().write(bytes(q)); Thread.sleep(150); }
           show("Connected to " + buds.getName());
           BluetoothSocket live = s;
           new Thread(() -> read(live)).start();
@@ -141,6 +199,7 @@ public class MainActivity extends Activity {
           try { if (s != null) s.close(); } catch (IOException ignored) {}
         }
       }
+      busy = false;
       show("Couldn't connect. Force stop the Baseus app and check the buds are on");
     });
   }
@@ -163,17 +222,30 @@ public class MainActivity extends Activity {
     for (int i = 0; i + 2 < d.length; i++) {
       if ((d[i] & 255) != 0xAA) continue;
       int type = d[i + 1] & 255, v = d[i + 2] & 255;
-      if (type == 0x02 && i + 4 < d.length) { left = v + "%"; right = (d[i + 4] & 255) + "%"; }
-      else if (type == 0x27) box = v + "%";
-      else if (type == 0x33 && v < 3) {
-        anc.setText("Now: " + new String[]{"Off", "Noise cancelling", "Transparency"}[v]);
-        continue;
-      }
+      if (type == 0x02 && i + 4 < d.length) { battery(0, v); battery(1, d[i + 4] & 255); }
+      else if (type == 0x27) battery(2, v);
+      else if (type == 0x33 && v < 3) { select(ancChips, v); continue; }
+      else if (type == 0x42 && v < 3) select(spatialChips, v);
+      else if (type == 0x23 && v < 2) game.setChecked(v == 1);
+      else if (type == 0x25 && v < 2) inEar.setChecked(v == 1);
       StringBuilder h = new StringBuilder("Reply ");
       for (int j = i; j < d.length && (j == i || (d[j] & 255) != 0xAA); j++) h.append(hex(d[j] & 255));
       note(h.toString());
     }
-    battery.setText("Battery: left " + left + ", right " + right + ", case " + box);
+  }
+
+  private void battery(int i, int v) {
+    if (v > 100) return;
+    level[i].setText(v + "%");
+    level[i].setTextColor(v <= 20 ? 0xFFFF6B6B : TEXT);
+    if (v > 25) warned[i] = false;
+    if (v > 0 && v <= 20 && !warned[i]) {
+      warned[i] = true;
+      getSystemService(NotificationManager.class).notify(i, new Notification.Builder(this, "battery")
+          .setSmallIcon(android.R.drawable.ic_lock_idle_low_battery)
+          .setContentTitle(new String[]{"Left earbud", "Right earbud", "Case"}[i] + " battery low")
+          .setContentText(v + "% left").build());
+    }
   }
 
   private void send(String frame, boolean logged) {
@@ -211,47 +283,119 @@ public class MainActivity extends Activity {
     String all = m + "\n" + log.getText();
     log.setText(all.length() > 1500 ? all.substring(0, 1500) : all);
   }
-  private TextView text(String s) {
-    TextView t = new TextView(this);
-    t.setText(s);
-    t.setTextSize(16);
-    root.addView(t);
-    return t;
+  private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+  private GradientDrawable shape(int color, int radius) {
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(color);
+    g.setCornerRadius(dp(radius));
+    return g;
   }
-  private void title(String s) {
-    TextView t = text(s);
-    t.setTextSize(22);
-    t.setPadding(0, 48, 0, 12);
+  private LinearLayout column() {
+    LinearLayout c = new LinearLayout(this);
+    c.setOrientation(LinearLayout.VERTICAL);
+    return c;
   }
-  private LinearLayout row() {
+  private LinearLayout card(LinearLayout parent) {
+    root = column();
+    root.setBackground(shape(CARD, 24));
+    root.setPadding(dp(16), dp(16), dp(16), dp(16));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.topMargin = dp(12);
+    parent.addView(root, p);
+    return root;
+  }
+  private LinearLayout row(LinearLayout parent) {
     LinearLayout r = new LinearLayout(this);
-    root.addView(r);
+    parent.addView(r, new LinearLayout.LayoutParams(-1, -2));
     return r;
   }
-  private void button(LinearLayout parent, String s, Runnable action) {
+  private TextView text(String s, int size, int color) {
+    TextView t = new TextView(this);
+    t.setText(s);
+    t.setTextSize(size);
+    t.setTextColor(color);
+    t.setPadding(0, dp(4), 0, dp(4));
+    root.addView(t, new LinearLayout.LayoutParams(-1, -2));
+    return t;
+  }
+  private void title(String s) { text(s, 18, TEXT).setTypeface(Typeface.DEFAULT_BOLD); }
+  private Button button(LinearLayout parent, String s, Runnable action, int color) {
     Button b = new Button(this);
     b.setText(s);
-    b.setOnClickListener((View v) -> action.run());
-    parent.addView(b, new LinearLayout.LayoutParams(parent == root ? -1 : 0, -2, parent == root ? 0 : 1));
+    b.setAllCaps(false);
+    b.setTextColor(TEXT);
+    b.setBackground(shape(color, 16));
+    b.setStateListAnimator(null);
+    b.setOnClickListener(v -> action.run());
+    boolean wide = parent.getOrientation() == LinearLayout.VERTICAL;
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(wide ? -1 : 0, dp(52), wide ? 0 : 1);
+    p.setMargins(dp(3), dp(6), dp(3), 0);
+    parent.addView(b, p);
+    return b;
   }
-  private SeekBar slider(int max, int start) {
+  private Button[] chips(String[] names, java.util.function.IntConsumer pick) {
+    LinearLayout r = row(root);
+    Button[] all = new Button[names.length];
+    for (int i = 0; i < names.length; i++) {
+      final int n = i;
+      all[i] = button(r, names[i], () -> { if (socket != null) select(all, n); pick.accept(n); }, CHIP);
+    }
+    return all;
+  }
+  private void select(Button[] all, int n) {
+    for (int i = 0; i < all.length; i++) all[i].setBackground(shape(i == n ? ACCENT : CHIP, 16));
+  }
+  private SeekBar slider(int max, int start, java.util.function.IntConsumer move, java.util.function.IntConsumer done) {
     SeekBar s = new SeekBar(this);
     s.setMax(max);
     s.setProgress(start);
-    s.setPadding(40, 24, 40, 24);
-    root.addView(s);
+    s.setProgressTintList(ColorStateList.valueOf(ACCENT));
+    s.setThumbTintList(ColorStateList.valueOf(ACCENT));
+    s.setPadding(dp(14), dp(12), dp(14), dp(12));
+    s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+      public void onProgressChanged(SeekBar x, int p, boolean u) { move.accept(p); }
+      public void onStartTrackingTouch(SeekBar x) {}
+      public void onStopTrackingTouch(SeekBar x) { done.accept(x.getProgress()); }
+    });
+    root.addView(s, new LinearLayout.LayoutParams(-1, -2));
     return s;
   }
   private Spinner spinner(String... items) {
     Spinner s = new Spinner(this);
     s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, items));
-    root.addView(s);
+    s.setBackground(shape(CHIP, 16));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(52));
+    p.topMargin = dp(8);
+    root.addView(s, p);
     return s;
   }
-  private void toggle(String name, String command) {
-    text(name);
-    LinearLayout r = row();
-    button(r, "On", () -> send(command + "01", true));
-    button(r, "Off", () -> send(command + "00", true));
+  private Switch toggle(String name, String command) {
+    Switch s = new Switch(this);
+    s.setText(name);
+    s.setTextSize(16);
+    s.setTextColor(TEXT);
+    s.setPadding(0, dp(12), 0, dp(12));
+    s.setOnClickListener(v -> send(command + (s.isChecked() ? "01" : "00"), true));
+    root.addView(s, new LinearLayout.LayoutParams(-1, -2));
+    return s;
+  }
+  private void rename(int n) {
+    EditText input = new EditText(this);
+    input.setText(eqChips[n].getText());
+    new AlertDialog.Builder(this).setTitle("Rename preset").setView(input)
+        .setPositiveButton("Save", (d, w) -> {
+          String name = input.getText().toString().trim();
+          if (name.isEmpty()) name = "Preset " + n;
+          prefs.edit().putString("eq" + n, name).apply();
+          eqChips[n].setText(name);
+        }).setNegativeButton("Cancel", null).show();
+  }
+  private void showGestures() {
+    String[] taps = {"Single", "Double", "Triple", "Long"};
+    StringBuilder b = new StringBuilder("Last saved from this app (left / right)");
+    for (int i = 0; i < 4; i++)
+      b.append("\n").append(taps[i]).append(": ").append(prefs.getString("g" + i + 0, "not set"))
+       .append(" / ").append(prefs.getString("g" + i + 1, "not set"));
+    saved.setText(b);
   }
 }
