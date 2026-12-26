@@ -33,8 +33,7 @@ The protocol notes come from
 Requirements: JDK 17 and an Android SDK with platform 35 (Android Studio
 works). Pick one of these:
 
-- **Android Studio**: open the project folder and run it on a device or build
-  the debug variant.
+- **Android Studio**: open the project folder and build the debug variant.
 - **Gradle 8.9** (the version the GitHub Actions workflow installs):
 
   ```sh
@@ -71,5 +70,4 @@ writes `src/main/res/mipmap-*/ic_launcher.png` (48 / 72 / 96 / 144 / 192 px),
 `icon/ic_launcher-512.png`. The workflow `.github/workflows/icons.yml` runs
 the script and commits the icons when the logo or the script changes.
 
-Chip and tab labels use Bodoni Moda, licensed under the SIL Open Font
-License 1.1; see `src/main/assets/OFL.txt`.
+The default font is Poppins; DM Sans is selectable in the app. Both are licensed under the SIL Open Font License 1.1; see `src/main/assets/OFL-Poppins.txt` and `src/main/assets/OFL-DMSans.txt`.
