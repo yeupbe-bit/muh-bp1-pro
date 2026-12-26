@@ -97,6 +97,9 @@
 
     <string name="gestures">Gestures</string>
     <string name="gestures_hint">Bind an action to a click</string>
+    <string name="gesture_click">Click type</string>
+    <string name="gesture_side">Ear</string>
+    <string name="gesture_action">Action</string>
     <string name="save_gesture">Save gesture</string>
     <string name="gesture_saved">Gesture saved</string>
     <string name="gestures_saved_title">Last saved from this app (left / right)</string>
