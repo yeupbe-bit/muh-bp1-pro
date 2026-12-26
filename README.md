@@ -16,6 +16,11 @@ The protocol notes come from
   battery notification.
 - Noise control: Off / Cancel / Transparent and cancelling strength 0..100.
 - 8D / spatial sound: Off / Music / Cinema.
+- Bass boost switch (`BA53` state, `BA5401` / `BA5400` set, `AA54` ack).
+- LDAC switch (`BA74` state, `BA7501` / `BA7500` set, `AA75` ack).
+- Dynamic sound selector: Normal / Bass boost / Dynamic balance
+  (`BA92 <mode> [level]`, `AA91` state, `AA92` ack, best-effort `BA91`
+  query).
 - 8 EQ presets (tap to select, press and hold to rename) and an experimental
   8-band custom EQ upload.
 - In-ear detection and low-latency game mode switches.
@@ -54,6 +59,27 @@ The APK is written to `build/outputs/apk/debug/bp1-debug.apk`.
    other phones while connecting.
 4. Turn on **In-ear detection** / **Low-latency game mode** only after the
    status shows Connected.
+
+## Sound effect and LDAC frames
+
+The bass boost, LDAC and dynamic sound frames were read from the Baseus Home
+2.19.0 APK (package `com.baseus.intelligent`), decompiled with jadx:
+
+- Bass boost: `BA53` query, `AA53 <01 on / 00 off> [level]` state,
+  `BA5401` / `BA5400` set, `AA54 <result>` ack. Classes:
+  `EarphoneFunctionShowFragmentNewUI$Setting`, `EarSoundSettingViewModel`,
+  `HeadPhoneMainActivity`.
+- LDAC: `BA74` query, `AA74 <01 on / 00 off>` state, `BA7501` / `BA7500`
+  set, `AA75 <01 ok>` ack. Classes: `LdacSettingActivity`,
+  `HeadPhoneMainActivity` (`F`, `G`). This is a real earbud command, not a
+  phone settings shortcut. Turning LDAC on restarts the Bluetooth link and
+  turns off 8D spatial sound.
+- Dynamic sound: `BA92 <mode> [level]` set, `AA91 <mode> [level]` state,
+  `AA92 <01 ok>` ack. Modes: `00` Normal, `01` Bass boost (level 1..3),
+  `02` Dynamic balance. Classes: `DynamicSoundLayout`, `SoundEffectsManger`,
+  `HeadPhoneMainActivity` (`k5`, `r`, `s`). The `BA91` query itself is not a
+  literal in the Baseus APK; it comes from the PairFree Baseus reference,
+  so the app sends it best-effort and also updates from `AA91` / `AA92`.
 
 ## Launcher icon
 
