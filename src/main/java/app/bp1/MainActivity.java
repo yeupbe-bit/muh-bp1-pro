@@ -19,6 +19,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
+import android.view.ViewGroup;
+import android.graphics.Typeface;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.GridLayout;
@@ -101,6 +103,7 @@ public class MainActivity extends Activity {
     private Spinner spClick, spSide, spAction;
     private TextView tvGestures, tvLog;
     private ScrollView logScroll;
+    private TextView fontPoppins, fontDmSans;
 
     // ---- state mirrored from earbud replies ------------------------------
     private int ancMode = -1;
@@ -171,6 +174,8 @@ public class MainActivity extends Activity {
         setupSoundPage();
         setupEqualizerPage();
         setupControlsPage();
+        applyFont(findViewById(android.R.id.content));
+        applyChipFonts();
 
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) {
@@ -254,6 +259,8 @@ public class MainActivity extends Activity {
         tvGestures = findViewById(R.id.tvGestures);
         tvLog = findViewById(R.id.tvLog);
         logScroll = findViewById(R.id.logScroll);
+        fontPoppins = findViewById(R.id.fontPoppins);
+        fontDmSans = findViewById(R.id.fontDmSans);
         btnConnect.setOnClickListener(v -> {
             if (connecting || socket != null) userDisconnect();
             else userConnect();
@@ -420,7 +427,72 @@ public class MainActivity extends Activity {
             logLines.clear();
             renderLog();
         });
+        fontPoppins.setOnClickListener(v -> selectFont("poppins"));
+        fontDmSans.setOnClickListener(v -> selectFont("dm_sans"));
+        updateFontChips();
         showGestures();
+    }
+
+    private void selectFont(String name) {
+        prefs.edit().putString("font", name).apply();
+        applyFont(findViewById(android.R.id.content));
+        applyChipFonts();
+        updateFontChips();
+    }
+
+    private void updateFontChips() {
+        boolean poppins = "poppins".equals(prefs.getString("font", "poppins"));
+        fontPoppins.setSelected(poppins);
+        fontDmSans.setSelected(!poppins);
+    }
+
+    private int selectedFontRes() {
+        return "dm_sans".equals(prefs.getString("font", "poppins"))
+                ? R.font.dm_sans : R.font.poppins;
+    }
+
+    private Typeface selectedTypeface(int weight, boolean italic) {
+        Typeface base = getResources().getFont(selectedFontRes());
+        return Typeface.create(base, weight, italic);
+    }
+
+    private void applyFont(View root) {
+        if (root == tvLog) return;
+        if (root instanceof TextView) {
+            TextView tv = (TextView) root;
+            Typeface old = tv.getTypeface();
+            int style = (old != null) ? old.getStyle() : Typeface.NORMAL;
+            boolean italic = (style & Typeface.ITALIC) != 0;
+            int weight = (style & Typeface.BOLD) != 0 ? 700 : 400;
+            tv.setTypeface(selectedTypeface(weight, italic));
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                applyFont(g.getChildAt(i));
+            }
+        }
+    }
+
+    private void applyChipFonts() {
+        if (tabSound instanceof TextView) {
+            ((TextView) tabSound).setTypeface(selectedTypeface(500, false));
+        }
+        if (tabEqualizer instanceof TextView) {
+            ((TextView) tabEqualizer).setTypeface(selectedTypeface(500, false));
+        }
+        if (tabControls instanceof TextView) {
+            ((TextView) tabControls).setTypeface(selectedTypeface(500, false));
+        }
+        TextView[][] iconGroups = {ancChips, spatialChips, dynamicChips};
+        for (TextView[] group : iconGroups) {
+            if (group == null) continue;
+            for (TextView tv : group) {
+                if (tv != null) tv.setTypeface(selectedTypeface(500, false));
+            }
+        }
+        fontPoppins.setTypeface(selectedTypeface(500, false));
+        fontDmSans.setTypeface(selectedTypeface(500, false));
     }
 
     private void setupSpinner(Spinner spinner, String[] items, int itemLayout, String label) {
