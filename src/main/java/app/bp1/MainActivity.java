@@ -2,7 +2,6 @@ package app.bp1;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -29,6 +28,7 @@ import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.app.AlertDialog;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -90,7 +90,10 @@ public class MainActivity extends Activity {
     private TextView tabSound, tabEqualizer, tabControls;
     private View pageSound, pageEqualizer, pageControls;
     private TextView[] ancChips, spatialChips, eqChips;
-    private TextView tvStrengthLabel;
+    private TextView[] dynamicChips, dynamicLevelChips;
+    private TextView tvStrengthLabel, tvDynamicLevel;
+    private View rowDynamicLevel;
+    private Switch swBass, swLdac;
     private SeekBar seekStrength;
     private SeekBar[] bandSeek;
     private TextView[] bandLabels;
@@ -105,6 +108,16 @@ public class MainActivity extends Activity {
     private int spatialMode = -1;
     private int pendingEq = -1;
     private int pendingSpatial = -1;
+    /** Last confirmed sound-effect state: -1 unknown, 0 off, 1 on. */
+    private int bassOn = -1;
+    private int ldacOn = -1;
+    /** Dynamic sound mode 0..2 and level 1..3, mirrored from AA91/AA92. */
+    private int dynamicMode = -1;
+    private int dynamicLevel = -1;
+    private int pendingBass = -1;
+    private int pendingLdac = -1;
+    private int pendingDynamic = -1;
+    private int pendingDynamicLevel = -1;
     private boolean pendingAncQuery;
     private final boolean[] batteryWarned = new boolean[3];
 
@@ -231,6 +244,10 @@ public class MainActivity extends Activity {
         seekStrength = findViewById(R.id.seekStrength);
         swInEar = findViewById(R.id.swInEar);
         swGame = findViewById(R.id.swGame);
+        swBass = findViewById(R.id.swBass);
+        swLdac = findViewById(R.id.swLdac);
+        tvDynamicLevel = findViewById(R.id.tvDynamicLevel);
+        rowDynamicLevel = findViewById(R.id.rowDynamicLevel);
         spClick = findViewById(R.id.spClick);
         spSide = findViewById(R.id.spSide);
         spAction = findViewById(R.id.spAction);
@@ -278,6 +295,29 @@ public class MainActivity extends Activity {
         for (int i = 0; i < spatialChips.length; i++) {
             final int mode = i;
             spatialChips[i].setOnClickListener(v -> onSpatialChip(mode));
+        }
+
+        swBass.setOnClickListener(v -> onBassTapped());
+        swLdac.setOnClickListener(v -> onLdacTapped());
+
+        dynamicChips = new TextView[]{
+                findViewById(R.id.chipDynamicOff),
+                findViewById(R.id.chipDynamicBass),
+                findViewById(R.id.chipDynamicBalance)
+        };
+        for (int i = 0; i < dynamicChips.length; i++) {
+            final int mode = i;
+            dynamicChips[i].setOnClickListener(v -> onDynamicChip(mode));
+        }
+
+        dynamicLevelChips = new TextView[]{
+                findViewById(R.id.chipDynLevel1),
+                findViewById(R.id.chipDynLevel2),
+                findViewById(R.id.chipDynLevel3)
+        };
+        for (int i = 0; i < dynamicLevelChips.length; i++) {
+            final int level = i + 1;
+            dynamicLevelChips[i].setOnClickListener(v -> onDynamicLevelChip(level));
         }
 
         seekStrength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -542,7 +582,7 @@ public class MainActivity extends Activity {
                     reader.start();
 
                     // Ask for the current state of each feature.
-                    for (String query : new String[]{"BA33", "BA25", "BA23", "BA42"}) {
+                    for (String query : new String[]{"BA33", "BA25", "BA23", "BA42", "BA53", "BA74", "BA91"}) {
                         if (stale(gen)) return;
                         writeBytes(s, Bp1Protocol.hex(query));
                         sleepQuietly(150);
@@ -756,6 +796,30 @@ public class MainActivity extends Activity {
             case 0x43:
                 handleSpatialAck(v);
                 break;
+            case 0x53: // AA53 <bass on/off> [<level>]
+                if (v == 0 || v == 1) {
+                    bassOn = v;
+                    swBass.setChecked(v == 1);
+                }
+                break;
+            case 0x54:
+                handleBassAck(v);
+                break;
+            case 0x74: // AA74 <ldac on/off>
+                if (v == 0 || v == 1) {
+                    ldacOn = v;
+                    swLdac.setChecked(v == 1);
+                }
+                break;
+            case 0x75:
+                handleLdacAck(v);
+                break;
+            case 0x91: // AA91 <dynamic mode> [<level>]
+                handleDynamicState(f);
+                break;
+            case 0x92:
+                handleDynamicAck(v);
+                break;
             case 0x23:
                 if (v == 0 || v == 1) swGame.setChecked(v == 1);
                 break;
@@ -928,6 +992,134 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void onBassTapped() {
+        boolean on = swBass.isChecked();
+        if (!isConnected()) {
+            swBass.setChecked(bassOn == 1);
+            showMessage(getString(R.string.connect_first));
+            return;
+        }
+        pendingBass = on ? 1 : 0;
+        sendRaw(Bp1Protocol.toHex(Bp1Protocol.bassSet(on)), true);
+    }
+
+    private void handleBassAck(int code) {
+        int requested = pendingBass;
+        pendingBass = -1;
+        if (code == 0x01) {
+            if (requested >= 0) {
+                bassOn = requested;
+                swBass.setChecked(bassOn == 1);
+                showMessage(getString(R.string.setting_saved,
+                        getString(R.string.bass_boost), bassOn == 1 ? "on" : "off"));
+                sendRaw("BA53", true);
+            }
+        } else {
+            swBass.setChecked(bassOn == 1);
+            showMessage(getString(R.string.bass_prefix, Bp1Protocol.setAckText(code)));
+        }
+    }
+
+    private void onLdacTapped() {
+        boolean on = swLdac.isChecked();
+        if (!isConnected()) {
+            swLdac.setChecked(ldacOn == 1);
+            showMessage(getString(R.string.connect_first));
+            return;
+        }
+        pendingLdac = on ? 1 : 0;
+        sendRaw(Bp1Protocol.toHex(Bp1Protocol.ldacSet(on)), true);
+    }
+
+    private void handleLdacAck(int code) {
+        int requested = pendingLdac;
+        pendingLdac = -1;
+        if (code == 0x01) {
+            if (requested >= 0) {
+                ldacOn = requested;
+                swLdac.setChecked(ldacOn == 1);
+                showMessage(getString(R.string.setting_saved,
+                        getString(R.string.ldac), ldacOn == 1 ? "on" : "off"));
+                sendRaw("BA74", true);
+            }
+        } else {
+            swLdac.setChecked(ldacOn == 1);
+            showMessage(getString(R.string.ldac_prefix, Bp1Protocol.setAckText(code)));
+        }
+    }
+
+    private void onDynamicChip(int mode) {
+        if (!isConnected()) {
+            updateDynamicUi();
+            showMessage(getString(R.string.connect_first));
+            return;
+        }
+        int level = mode == Bp1Protocol.DYNAMIC_BASS
+                ? (dynamicLevel >= 1 ? dynamicLevel : 1) : 0;
+        try {
+            pendingDynamic = mode;
+            pendingDynamicLevel = level;
+            sendRaw(Bp1Protocol.toHex(Bp1Protocol.dynamicSet(mode, level)), true);
+        } catch (IllegalArgumentException e) {
+            pendingDynamic = -1;
+            pendingDynamicLevel = -1;
+            showMessage(e.getMessage());
+        }
+    }
+
+    private void onDynamicLevelChip(int level) {
+        if (!isConnected()) {
+            updateDynamicUi();
+            showMessage(getString(R.string.connect_first));
+            return;
+        }
+        if (dynamicMode != Bp1Protocol.DYNAMIC_BASS) return;
+        pendingDynamic = Bp1Protocol.DYNAMIC_BASS;
+        pendingDynamicLevel = level;
+        sendRaw(Bp1Protocol.toHex(Bp1Protocol.dynamicBassLevel(level)), true);
+    }
+
+    private void handleDynamicState(byte[] f) {
+        int mode = Bp1Protocol.byteAt(f, 2);
+        if (mode < 0 || mode > 2) return;
+        dynamicMode = mode;
+        int level = Bp1Protocol.byteAt(f, 3);
+        dynamicLevel = (level >= 0 && level <= Bp1Protocol.DYNAMIC_LEVEL_MAX) ? level : -1;
+        updateDynamicUi();
+    }
+
+    private void handleDynamicAck(int code) {
+        int requested = pendingDynamic;
+        int requestedLevel = pendingDynamicLevel;
+        pendingDynamic = -1;
+        pendingDynamicLevel = -1;
+        if (code == 0x01) {
+            if (requested >= 0) {
+                dynamicMode = requested;
+                if (requested == Bp1Protocol.DYNAMIC_BASS && requestedLevel >= 1) {
+                    dynamicLevel = requestedLevel;
+                }
+                updateDynamicUi();
+                showMessage(getString(R.string.dynamic_set,
+                        Bp1Protocol.dynamicName(dynamicMode)));
+                sendRaw("BA91", true);
+            }
+        } else {
+            updateDynamicUi();
+            showMessage(getString(R.string.dynamic_prefix, Bp1Protocol.setAckText(code)));
+        }
+    }
+
+    /** Mirrors dynamic mode, level and the level row visibility. */
+    private void updateDynamicUi() {
+        if (dynamicChips == null) return;
+        selectChip(dynamicChips, dynamicMode);
+        boolean showLevel = dynamicMode == Bp1Protocol.DYNAMIC_BASS && dynamicLevel >= 0;
+        tvDynamicLevel.setVisibility(showLevel ? View.VISIBLE : View.GONE);
+        rowDynamicLevel.setVisibility(showLevel ? View.VISIBLE : View.GONE);
+        selectChip(dynamicLevelChips, dynamicLevel >= 1 ? dynamicLevel - 1 : -1);
+    }
+
     private void onSwitchTapped(Switch sw, String baseCommand) {
         boolean on = sw.isChecked();
         if (!isConnected()) {
@@ -1070,9 +1262,20 @@ public class MainActivity extends Activity {
         pendingEq = -1;
         pendingSpatial = -1;
         pendingAncQuery = false;
+        bassOn = -1;
+        ldacOn = -1;
+        pendingBass = -1;
+        pendingLdac = -1;
+        dynamicMode = -1;
+        dynamicLevel = -1;
+        pendingDynamic = -1;
+        pendingDynamicLevel = -1;
+        swBass.setChecked(false);
+        swLdac.setChecked(false);
         selectChip(ancChips, -1);
         selectChip(spatialChips, -1);
         selectChip(eqChips, -1);
+        updateDynamicUi();
         setStrengthSilently(50);
         tvStrengthLabel.setText(R.string.strength_unknown);
         swInEar.setChecked(false);
