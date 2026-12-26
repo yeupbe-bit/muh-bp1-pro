@@ -282,6 +282,7 @@ final class Bp1Protocol {
             int room = Math.min(count, buf.length - len);
             if (room > 0) {
                 System.arraycopy(data, offset, buf, len, room);
+                len += room;
             }
             if (len == buf.length) len = 0; // runaway data, never let it grow
         }
@@ -305,7 +306,7 @@ final class Bp1Protocol {
                     int avail = len - pos;
                     int need;
                     if (avail < 2) {
-                        need = 2; // wait for the next type byte
+                        need = 2; // wait for the type byte
                     } else {
                         need = EXPECTED_LEN[buf[pos + 1] & 0xFF];
                     }
@@ -352,7 +353,7 @@ final class Bp1Protocol {
 
     static String spatialAckText(int code) {
         switch (code) {
-            case 0x01: return "ok";
+            case 0x01: return "applied";
             case 0x0A: return "rejected: LHDC codec active (8D needs SBC/AAC)";
             case 0x0B: return "rejected: LDAC codec active (8D needs SBC/AAC)";
             case 0x0C: return "rejected: connect both earbuds first";
