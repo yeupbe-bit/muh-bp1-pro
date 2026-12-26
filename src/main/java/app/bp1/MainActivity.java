@@ -25,6 +25,7 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -89,6 +90,7 @@ public class MainActivity extends Activity {
     // ---- views -----------------------------------------------------------
     private TextView tvStatus, btnConnect;
     private final TextView[] batteryViews = new TextView[3];
+    private final ProgressBar[] batteryBars = new ProgressBar[3];
     private View tabSound, tabEqualizer, tabControls;
     private View pageSound, pageEqualizer, pageControls;
     private TextView[] ancChips, spatialChips, eqChips;
@@ -101,6 +103,8 @@ public class MainActivity extends Activity {
     private TextView[] bandLabels;
     private Switch swInEar, swGame;
     private Spinner spClick, spSide, spAction;
+    private int[] actionIds = Bp1Protocol.GESTURE_IDS;
+    private String[] actionNames = Bp1Protocol.GESTURE_NAMES;
     private TextView tvGestures, tvLog;
     private ScrollView logScroll;
     private TextView fontPoppins, fontDmSans;
@@ -244,6 +248,9 @@ public class MainActivity extends Activity {
         batteryViews[0] = findViewById(R.id.tvLeft);
         batteryViews[1] = findViewById(R.id.tvRight);
         batteryViews[2] = findViewById(R.id.tvCase);
+        batteryBars[0] = findViewById(R.id.pbLeft);
+        batteryBars[1] = findViewById(R.id.pbRight);
+        batteryBars[2] = findViewById(R.id.pbCase);
         tabSound = findViewById(R.id.tabSound);
         tabEqualizer = findViewById(R.id.tabEqualizer);
         tabControls = findViewById(R.id.tabControls);
@@ -424,8 +431,15 @@ public class MainActivity extends Activity {
                 getString(R.string.gesture_click));
         setupSpinner(spSide, Bp1Protocol.SIDE_NAMES, R.layout.item_spinner_side,
                 getString(R.string.gesture_side));
-        setupSpinner(spAction, Bp1Protocol.GESTURE_NAMES, R.layout.item_spinner_action,
+        setupSpinner(spAction, actionNames, R.layout.item_spinner_action,
                 getString(R.string.gesture_action));
+        spClick.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) {
+                refreshActionSpinner();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        refreshActionSpinner();
 
         findViewById(R.id.btnSaveGesture).setOnClickListener(v -> saveGesture());
         findViewById(R.id.btnClearLog).setOnClickListener(v -> {
@@ -498,6 +512,24 @@ public class MainActivity extends Activity {
         }
         fontPoppins.setTypeface(selectedTypeface(500, false));
         fontDmSans.setTypeface(selectedTypeface(500, false));
+    }
+
+    private void refreshActionSpinner() {
+        int click = spClick.getSelectedItemPosition();
+        if (click < 0) click = 0;
+        // Single tap accepts only None and Play / pause; other taps accept the full BP1 Pro list.
+        if (click == 0) {
+            actionIds = new int[]{0, 1};
+            actionNames = new String[]{Bp1Protocol.GESTURE_NAMES[0], Bp1Protocol.GESTURE_NAMES[1]};
+        } else {
+            actionIds = new int[]{0, 1, 6, 2, 3, 4, 8, 9};
+            actionNames = new String[]{Bp1Protocol.GESTURE_NAMES[0], Bp1Protocol.GESTURE_NAMES[1],
+                    Bp1Protocol.GESTURE_NAMES[6], Bp1Protocol.GESTURE_NAMES[2],
+                    Bp1Protocol.GESTURE_NAMES[3], Bp1Protocol.GESTURE_NAMES[4],
+                    Bp1Protocol.GESTURE_NAMES[8], Bp1Protocol.GESTURE_NAMES[9]};
+        }
+        setupSpinner(spAction, actionNames, R.layout.item_spinner_action,
+                getString(R.string.gesture_action));
     }
 
     private void setupSpinner(Spinner spinner, String[] items, int itemLayout, String label) {
@@ -940,6 +972,13 @@ public class MainActivity extends Activity {
         TextView view = batteryViews[index];
         view.setText(getString(R.string.percent, value));
         view.setTextColor(getColor(value <= 20 ? R.color.danger : R.color.text));
+        ProgressBar bar = batteryBars[index];
+        if (bar != null) {
+            bar.setVisibility(View.VISIBLE);
+            bar.setProgress(value);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(
+                    getColor(value <= 20 ? R.color.danger : R.color.accent)));
+        }
 
         if (value >= REARM_BATTERY) batteryWarned[index] = false;
         if (value > 0 && value <= LOW_BATTERY && !batteryWarned[index]) {
@@ -1257,8 +1296,8 @@ public class MainActivity extends Activity {
             showMessage(getString(R.string.connect_first));
             return;
         }
-        int functionId = Bp1Protocol.GESTURE_IDS[action];
-        String actionName = Bp1Protocol.GESTURE_NAMES[action];
+        int functionId = actionIds[action];
+        String actionName = actionNames[action];
         if (pendingGesture) {
             showMessage(getString(R.string.gesture_saving));
             return;
@@ -1454,6 +1493,10 @@ public class MainActivity extends Activity {
             batteryWarned[i] = false;
             batteryViews[i].setText(R.string.unknown_value);
             batteryViews[i].setTextColor(getColor(R.color.dim));
+            if (batteryBars[i] != null) {
+                batteryBars[i].setProgress(0);
+                batteryBars[i].setVisibility(View.GONE);
+            }
         }
     }
 
