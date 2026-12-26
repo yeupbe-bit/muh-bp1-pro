@@ -57,6 +57,21 @@
     <string name="spatial_set">8D: %1$s</string>
     <string name="spatial_prefix">8D: %1$s</string>
 
+    <string name="sound_effects">Sound effects</string>
+    <string name="bass_boost">Bass boost</string>
+    <string name="ldac">LDAC</string>
+    <string name="ldac_hint">High-quality audio. The earbuds restart the Bluetooth link. 8D sound needs SBC or AAC.</string>
+    <string name="bass_prefix">Bass boost: %1$s</string>
+    <string name="ldac_prefix">LDAC: %1$s</string>
+    <string name="dynamic_sound_title">Dynamic sound</string>
+    <string name="dynamic_sound_hint">One sound effect at a time: Normal, Bass boost or Dynamic balance.</string>
+    <string name="dynamic_normal">Normal</string>
+    <string name="dynamic_bass">Bass boost</string>
+    <string name="dynamic_balance">Dynamic</string>
+    <string name="dynamic_level_label">Bass boost level</string>
+    <string name="dynamic_set">Dynamic sound: %1$s</string>
+    <string name="dynamic_prefix">Dynamic sound: %1$s</string>
+
     <!-- Equaliser page -->
     <string name="presets">Presets</string>
     <string name="presets_hint">Tap to select. Press and hold to rename.</string>

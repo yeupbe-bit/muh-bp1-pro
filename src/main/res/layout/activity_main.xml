@@ -267,6 +267,109 @@
                         android:text="@string/spatial_cinema" />
                 </LinearLayout>
             </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="@string/sound_effects" />
+
+                <Switch
+                    android:id="@+id/swBass"
+                    style="@style/SwitchRow"
+                    android:text="@string/bass_boost" />
+
+                <Switch
+                    android:id="@+id/swLdac"
+                    style="@style/SwitchRow"
+                    android:text="@string/ldac" />
+
+                <TextView
+                    style="@style/Label"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/ldac_hint" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="@string/dynamic_sound_title" />
+
+                <TextView
+                    style="@style/Label"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/dynamic_sound_hint" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chipDynamicOff"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginRight="6dp"
+                        android:text="@string/dynamic_normal" />
+
+                    <TextView
+                        android:id="@+id/chipDynamicBass"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginRight="6dp"
+                        android:text="@string/dynamic_bass" />
+
+                    <TextView
+                        android:id="@+id/chipDynamicBalance"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/dynamic_balance" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDynamicLevel"
+                    style="@style/Label"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/dynamic_level_label"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rowDynamicLevel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/chipDynLevel1"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginRight="6dp"
+                        android:text="1" />
+
+                    <TextView
+                        android:id="@+id/chipDynLevel2"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginRight="6dp"
+                        android:text="2" />
+
+                    <TextView
+                        android:id="@+id/chipDynLevel3"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="3" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- ============ Equaliser page ============ -->
