@@ -122,6 +122,11 @@ public class MainActivity extends Activity {
     private int pendingDynamic = -1;
     private int pendingDynamicLevel = -1;
     private boolean pendingAncQuery;
+    private boolean pendingGesture;
+    private int pendingGestureClick = -1;
+    private int pendingGestureSide = -1;
+    private String pendingGestureAction = "";
+    private Runnable pendingGestureTimeout;
     private final boolean[] batteryWarned = new boolean[3];
 
     private String baseStatus = "Not connected";
@@ -659,7 +664,11 @@ public class MainActivity extends Activity {
                     reader.start();
 
                     // Ask for the current state of each feature.
-                    for (String query : new String[]{"BA33", "BA25", "BA23", "BA42", "BA53", "BA74", "BA91"}) {
+                    for (String query : new String[]{"BA33", "BA25", "BA23", "BA42", "BA53", "BA74", "BA91",
+                            Bp1Protocol.toHex(Bp1Protocol.gestureQuery(0)),
+                            Bp1Protocol.toHex(Bp1Protocol.gestureQuery(1)),
+                            Bp1Protocol.toHex(Bp1Protocol.gestureQuery(2)),
+                            Bp1Protocol.toHex(Bp1Protocol.gestureQuery(3))}) {
                         if (stale(gen)) return;
                         writeBytes(s, Bp1Protocol.hex(query));
                         sleepQuietly(150);
@@ -896,6 +905,12 @@ public class MainActivity extends Activity {
                 break;
             case 0x92:
                 handleDynamicAck(v);
+                break;
+            case 0x21: // AA21 <click op> <fL> <fR> gesture query reply
+                handleGestureState(f);
+                break;
+            case 0x22: // AA22 <ack> [<op> <fL> <fR>] gesture set reply; ack at byte 2
+                handleGestureAck(Bp1Protocol.byteAt(f, 2));
                 break;
             case 0x23:
                 if (v == 0 || v == 1) swGame.setChecked(v == 1);
@@ -1244,20 +1259,90 @@ public class MainActivity extends Activity {
         }
         int functionId = Bp1Protocol.GESTURE_IDS[action];
         String actionName = Bp1Protocol.GESTURE_NAMES[action];
+        if (pendingGesture) {
+            showMessage(getString(R.string.gesture_saving));
+            return;
+        }
         try {
             byte[] frame = Bp1Protocol.gestureSet(click, functionId, side);
+            pendingGesture = true;
+            pendingGestureClick = click;
+            pendingGestureSide = side;
+            pendingGestureAction = actionName;
             sendRaw(Bp1Protocol.toHex(frame), true);
         } catch (IllegalArgumentException e) {
+            pendingGesture = false;
             showMessage(e.getMessage());
             return;
         }
-        SharedPreferences.Editor editor = prefs.edit();
-        for (int k = 0; k < 2; k++) {
-            if (side == 2 || side == k) editor.putString("g" + click + k, actionName);
+        if (pendingGestureTimeout != null) ui.removeCallbacks(pendingGestureTimeout);
+        pendingGestureTimeout = () -> {
+            if (!pendingGesture) return;
+            pendingGesture = false;
+            showMessage(getString(R.string.gesture_failed));
+        };
+        ui.postDelayed(pendingGestureTimeout, 5000);
+    }
+
+    private void handleGestureAck(int code) {
+        if (!pendingGesture) return;
+        if (pendingGestureTimeout != null) {
+            ui.removeCallbacks(pendingGestureTimeout);
+            pendingGestureTimeout = null;
         }
+        int click = pendingGestureClick;
+        int side = pendingGestureSide;
+        String actionName = pendingGestureAction;
+        pendingGesture = false;
+        pendingGestureClick = -1;
+        pendingGestureSide = -1;
+        pendingGestureAction = "";
+        if (code == 0x01) {
+            SharedPreferences.Editor editor = prefs.edit();
+            for (int k = 0; k < 2; k++) {
+                if (side == 2 || side == k) editor.putString("g" + click + k, actionName);
+            }
+            editor.apply();
+            showGestures();
+            showMessage(getString(R.string.gesture_saved));
+        } else if (code == 0x0C) {
+            showMessage(getString(R.string.gesture_needs_both));
+        } else if (code == 0x0D) {
+            showMessage(getString(R.string.gesture_in_call));
+        } else if (code == 0x00) {
+            showMessage(getString(R.string.gesture_failed));
+        } else {
+            showMessage(getString(R.string.gesture_failed_code, code));
+        }
+    }
+
+    private int clickIndexForOp(int op) {
+        for (int i = 0; i < Bp1Protocol.CLICK_OPS.length; i++) {
+            if (Bp1Protocol.CLICK_OPS[i] == op) return i;
+        }
+        return -1;
+    }
+
+
+    private String gestureName(int id) {
+        for (int i = 0; i < Bp1Protocol.GESTURE_IDS.length; i++) {
+            if (Bp1Protocol.GESTURE_IDS[i] == id) return Bp1Protocol.GESTURE_NAMES[i];
+        }
+        return getString(R.string.not_set);
+    }
+
+    private void handleGestureState(byte[] f) {
+        if (f == null || f.length < 5) return;
+        int op = f[2] & 0xFF;
+        int click = clickIndexForOp(op);
+        if (click < 0) return;
+        int leftFunc = f[3] & 0xFF;
+        int rightFunc = f[4] & 0xFF;
+        SharedPreferences.Editor editor = prefs.edit();
+        if (leftFunc != 0xFF) editor.putString("g" + click + 0, gestureName(leftFunc));
+        if (rightFunc != 0xFF) editor.putString("g" + click + 1, gestureName(rightFunc));
         editor.apply();
         showGestures();
-        showMessage(getString(R.string.gesture_saved));
     }
 
     private void showGestures() {
