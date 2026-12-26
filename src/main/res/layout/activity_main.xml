@@ -51,9 +51,12 @@
                 android:id="@+id/btnConnect"
                 style="@style/PrimaryButton"
                 android:layout_width="wrap_content"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginLeft="12dp"
                 android:minWidth="112dp"
+                android:drawableStart="@drawable/ic_bluetooth"
+                android:contentDescription="@string/connect"
+                android:tooltipText="@string/connect"
                 android:text="@string/connect" />
         </LinearLayout>
 
@@ -138,25 +141,37 @@
 
             <TextView
                 android:id="@+id/tabSound"
-                style="@style/Chip"
+                style="@style/ChipIcon"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginRight="6dp"
+                android:drawableTop="@drawable/ic_volume_up"
+                android:drawableTint="@color/chip_text"
+                android:contentDescription="@string/tab_sound"
+                android:tooltipText="@string/tab_sound"
                 android:text="@string/tab_sound" />
 
             <TextView
                 android:id="@+id/tabEqualizer"
-                style="@style/Chip"
+                style="@style/ChipIcon"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginRight="6dp"
+                android:drawableTop="@drawable/ic_graphic_eq"
+                android:drawableTint="@color/chip_text"
+                android:contentDescription="@string/tab_equalizer"
+                android:tooltipText="@string/tab_equalizer"
                 android:text="@string/tab_equalizer" />
 
             <TextView
                 android:id="@+id/tabControls"
-                style="@style/Chip"
+                style="@style/ChipIcon"
                 android:layout_width="0dp"
                 android:layout_weight="1"
+                android:drawableTop="@drawable/ic_tune"
+                android:drawableTint="@color/chip_text"
+                android:contentDescription="@string/tab_controls"
+                android:tooltipText="@string/tab_controls"
                 android:text="@string/tab_controls" />
         </LinearLayout>
 
@@ -186,25 +201,37 @@
 
                     <TextView
                         android:id="@+id/chipAncOff"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_marginRight="6dp"
+                        android:drawableTop="@drawable/ic_block"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/anc_off"
+                        android:tooltipText="@string/anc_off"
                         android:text="@string/anc_off" />
 
                     <TextView
                         android:id="@+id/chipAncCancel"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_marginRight="6dp"
+                        android:drawableTop="@drawable/ic_headset"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/anc_cancel"
+                        android:tooltipText="@string/anc_cancel"
                         android:text="@string/anc_cancel" />
 
                     <TextView
                         android:id="@+id/chipAncTransparent"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
+                        android:drawableTop="@drawable/ic_visibility"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/anc_transparent"
+                        android:tooltipText="@string/anc_transparent"
                         android:text="@string/anc_transparent" />
                 </LinearLayout>
 
@@ -245,25 +272,37 @@
 
                     <TextView
                         android:id="@+id/chipSpatialOff"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_marginRight="6dp"
+                        android:drawableTop="@drawable/ic_circle_outline"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/spatial_off"
+                        android:tooltipText="@string/spatial_off"
                         android:text="@string/spatial_off" />
 
                     <TextView
                         android:id="@+id/chipSpatialMusic"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_marginRight="6dp"
+                        android:drawableTop="@drawable/ic_music_note"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/spatial_music"
+                        android:tooltipText="@string/spatial_music"
                         android:text="@string/spatial_music" />
 
                     <TextView
                         android:id="@+id/chipSpatialCinema"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
+                        android:drawableTop="@drawable/ic_movie"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/spatial_cinema"
+                        android:tooltipText="@string/spatial_cinema"
                         android:text="@string/spatial_cinema" />
                 </LinearLayout>
             </LinearLayout>
@@ -274,15 +313,51 @@
                     style="@style/CardTitle"
                     android:text="@string/sound_effects" />
 
-                <Switch
-                    android:id="@+id/swBass"
-                    style="@style/SwitchRow"
-                    android:text="@string/bass_boost" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <Switch
-                    android:id="@+id/swLdac"
-                    style="@style/SwitchRow"
-                    android:text="@string/ldac" />
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginRight="12dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_graphic_eq"
+                        android:tint="@color/dim" />
+
+                    <Switch
+                        android:id="@+id/swBass"
+                        style="@style/SwitchRow"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:tooltipText="@string/bass_boost"
+                        android:text="@string/bass_boost" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginRight="12dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_star"
+                        android:tint="@color/dim" />
+
+                    <Switch
+                        android:id="@+id/swLdac"
+                        style="@style/SwitchRow"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:tooltipText="@string/ldac"
+                        android:text="@string/ldac" />
+                </LinearLayout>
 
                 <TextView
                     style="@style/Label"
@@ -309,25 +384,37 @@
 
                     <TextView
                         android:id="@+id/chipDynamicOff"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_marginRight="6dp"
+                        android:drawableTop="@drawable/ic_circle_outline"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/dynamic_normal"
+                        android:tooltipText="@string/dynamic_normal"
                         android:text="@string/dynamic_normal" />
 
                     <TextView
                         android:id="@+id/chipDynamicBass"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_marginRight="6dp"
+                        android:drawableTop="@drawable/ic_graphic_eq"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/dynamic_bass"
+                        android:tooltipText="@string/dynamic_bass"
                         android:text="@string/dynamic_bass" />
 
                     <TextView
                         android:id="@+id/chipDynamicBalance"
-                        style="@style/Chip"
+                        style="@style/ChipIcon"
                         android:layout_width="0dp"
                         android:layout_weight="1"
+                        android:drawableTop="@drawable/ic_equalizer"
+                        android:drawableTint="@color/chip_text"
+                        android:contentDescription="@string/dynamic_balance"
+                        android:tooltipText="@string/dynamic_balance"
                         android:text="@string/dynamic_balance" />
                 </LinearLayout>
 
@@ -335,6 +422,10 @@
                     android:id="@+id/tvDynamicLevel"
                     style="@style/Label"
                     android:layout_marginTop="14dp"
+                    android:drawableStart="@drawable/ic_graphic_eq"
+                    android:drawablePadding="6dp"
+                    android:drawableTint="@color/dim"
+                    android:gravity="center_vertical"
                     android:text="@string/dynamic_level_label"
                     android:visibility="gone" />
 
@@ -421,6 +512,8 @@
                     android:id="@+id/btnUploadEq"
                     style="@style/PrimaryButton"
                     android:layout_marginTop="12dp"
+                    android:drawableStart="@drawable/ic_upload"
+                    android:tooltipText="@string/upload_eq"
                     android:text="@string/upload_eq" />
             </LinearLayout>
         </LinearLayout>
@@ -477,6 +570,8 @@
                     android:id="@+id/btnSaveGesture"
                     style="@style/PrimaryButton"
                     android:layout_marginTop="12dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:tooltipText="@string/save_gesture"
                     android:text="@string/save_gesture" />
 
                 <TextView
@@ -513,6 +608,8 @@
                     android:id="@+id/btnClearLog"
                     style="@style/SecondaryButton"
                     android:layout_marginTop="10dp"
+                    android:drawableStart="@drawable/ic_delete"
+                    android:tooltipText="@string/clear_log"
                     android:text="@string/clear_log" />
             </LinearLayout>
         </LinearLayout>
