@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BP1 Control</string>
+
+    <!-- Connection -->
+    <string name="not_connected">Not connected</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="cancel_connection">Cancel</string>
+    <string name="connect_first">Connect first</string>
+    <string name="permission_needed">Allow Nearby devices for this app in Settings to connect</string>
+    <string name="no_bluetooth">This phone has no Bluetooth adapter</string>
+    <string name="bluetooth_off">Bluetooth is off. Turn it on, then connect.</string>
+    <string name="no_paired_device">Pair the BP1 Pro in Android Bluetooth settings first</string>
+    <string name="connect_failed">Couldn\'t connect. Turn the earbuds on, take them out of the case, and close the Baseus app on other devices.</string>
+    <string name="write_failed">Disconnected (write failed)</string>
+
+    <!-- Battery -->
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="case_label">Case</string>
+    <string name="left_bud">Left earbud</string>
+    <string name="right_bud">Right earbud</string>
+    <string name="unknown_value">–</string>
+    <string name="percent">%1$d%%</string>
+    <string name="battery_channel">Low battery</string>
+    <string name="battery_low_title">%1$s battery low</string>
+    <string name="battery_low_text">%1$d%% left</string>
+
+    <!-- Tabs -->
+    <string name="tab_sound">Sound</string>
+    <string name="tab_equalizer">Equaliser</string>
+    <string name="tab_controls">Controls</string>
+
+    <!-- Sound page -->
+    <string name="noise_control">Noise control</string>
+    <string name="noise_mode">Cancelling mode</string>
+    <string name="anc_off">Off</string>
+    <string name="anc_cancel">Cancel</string>
+    <string name="anc_transparent">Transparent</string>
+    <string name="strength_unknown">Cancelling strength: –</string>
+    <string name="strength_value">Cancelling strength: %1$d</string>
+    <string name="strength_auto">Cancelling strength: auto</string>
+    <string name="strength_preset">Cancelling strength: %1$s preset</string>
+    <string name="strength_other">Cancelling strength: %1$d</string>
+    <string name="anc_updated">Noise control updated</string>
+    <string name="anc_prefix">Noise control: %1$s</string>
+
+    <string name="spatial_title">8D / spatial sound</string>
+    <string name="spatial_hint">Place the sound around you</string>
+    <string name="spatial_off">Off</string>
+    <string name="spatial_music">Music</string>
+    <string name="spatial_cinema">Cinema</string>
+    <string name="spatial_set">8D: %1$s</string>
+    <string name="spatial_prefix">8D: %1$s</string>
+
+    <string name="sound_effects">Sound effects</string>
+    <string name="bass_boost">Bass boost</string>
+    <string name="ldac">LDAC</string>
+    <string name="ldac_hint">High-quality audio. The earbuds restart the Bluetooth link. 8D sound needs SBC or AAC.</string>
+    <string name="bass_prefix">Bass boost: %1$s</string>
+    <string name="ldac_prefix">LDAC: %1$s</string>
+    <string name="dynamic_sound_title">Dynamic sound</string>
+    <string name="dynamic_sound_hint">One sound effect at a time: Normal, Bass boost or Dynamic balance.</string>
+    <string name="dynamic_normal">Normal</string>
+    <string name="dynamic_bass">Bass boost</string>
+    <string name="dynamic_balance">Dynamic</string>
+    <string name="dynamic_level_label">Bass boost level</string>
+    <string name="dynamic_set">Dynamic sound: %1$s</string>
+    <string name="dynamic_prefix">Dynamic sound: %1$s</string>
+
+    <!-- Equaliser page -->
+    <string name="presets">Presets</string>
+    <string name="presets_hint">Tap to select. Press and hold to rename.</string>
+    <string name="preset_default">Preset %1$d</string>
+    <string name="custom_eq">Custom EQ (experimental)</string>
+    <string name="custom_eq_hint">8-band upload, −12 to +12 dB</string>
+    <string name="upload_eq">Upload to earbuds</string>
+    <string name="band_label">%1$d Hz · %2$s dB</string>
+    <string name="eq_needs_both_buds">EQ: connect both earbuds first</string>
+    <string name="eq_in_call">EQ: cannot change during a call</string>
+    <string name="eq_failed">EQ change failed. Try again.</string>
+    <string name="eq_custom_applied">Custom EQ applied</string>
+    <string name="eq_selected">EQ: %1$s</string>
+    <string name="eq_uploading">Uploading custom EQ…</string>
+
+    <!-- Controls page -->
+    <string name="font">Font</string>
+    <string name="font_poppins">Poppins</string>
+    <string name="font_dm_sans">DM Sans</string>
+    <string name="switches">Switches</string>
+    <string name="in_ear">In-ear detection</string>
+    <string name="game_mode">Low-latency game mode</string>
+    <string name="setting_saved">%1$s: %2$s</string>
+    <string name="wear_detected">Earbuds put on</string>
+    <string name="wear_removed">Earbuds taken off</string>
+
+    <string name="gestures">Gestures</string>
+    <string name="gestures_hint">Bind an action to a click</string>
+    <string name="gesture_click">Click type</string>
+    <string name="gesture_side">Ear</string>
+    <string name="gesture_action">Action</string>
+    <string name="save_gesture">Save gesture</string>
+    <string name="gesture_saved">Gesture saved</string>
+    <string name="gesture_saving">Gesture save in progress</string>
+    <string name="gesture_failed">Gesture save failed</string>
+    <string name="gesture_needs_both">Gesture save failed: connect both earbuds</string>
+    <string name="gesture_in_call">Gesture save failed: cannot change during a call</string>
+    <string name="gesture_failed_code">Gesture save failed (code %1$d)</string>
+    <string name="gestures_saved_title">Last saved from this app (left / right)</string>
+    <string name="not_set">not set</string>
+    <string name="tap_single">Single</string>
+    <string name="tap_double">Double</string>
+    <string name="tap_triple">Triple</string>
+    <string name="tap_long">Long</string>
+
+    <string name="log">Log</string>
+    <string name="clear_log">Clear log</string>
+
+    <!-- Dialog -->
+    <string name="rename_preset">Rename preset</string>
+    <string name="rename_hint">Preset name</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+</resources>
