@@ -57,6 +57,11 @@ The APK is written to `build/outputs/apk/debug/bp1-debug.apk`.
 
 ## Launcher icon
 
-`src/main/res/mipmap-*/ic_launcher.png` (48 / 72 / 96 / 144 / 192 px) and
-`icon/ic_launcher-512.png` show the dark charging case with the white "b"
-and the green LED, drawn with a transparent background outside the case.
+All icons come from the owner's logo `bp1prologo.png` (the dark charging
+case with the white "b", the seam and the green LED, transparent background).
+`tools/make_icons.py` scales it down with high-quality resampling and leaves
+about 10% padding on each side so round and squircle launcher masks do not
+cut the case. It writes `src/main/res/mipmap-*/ic_launcher.png`
+(48 / 72 / 96 / 144 / 192 px) and `icon/ic_launcher-512.png`. The workflow
+`.github/workflows/icons.yml` runs the script and commits the icons when the
+logo or the script changes.

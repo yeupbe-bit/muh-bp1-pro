@@ -1,0 +1,37 @@
+name: Make launcher icons
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - bp1prologo.png
+      - tools/make_icons.py
+      - .github/workflows/icons.yml
+
+permissions:
+  contents: write
+
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install Pillow
+        run: pip install pillow
+      - name: Make icons from bp1prologo.png
+        run: python tools/make_icons.py
+      - name: Commit changed icons
+        run: |
+          if git diff --quiet; then
+            echo "Icons are up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/res/mipmap-*/ic_launcher.png icon/ic_launcher-512.png
+          git commit -m "Regenerate launcher icons from bp1prologo.png"
+          git push
