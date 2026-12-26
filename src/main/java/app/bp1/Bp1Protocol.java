@@ -357,7 +357,7 @@ final class Bp1Protocol {
             case 0x0A: return "rejected: LHDC codec active (8D needs SBC/AAC)";
             case 0x0B: return "rejected: LDAC codec active (8D needs SBC/AAC)";
             case 0x0C: return "rejected: connect both earbuds first";
-            case 0x0D: return "rejected: cannot switch during a call";
+            case 0x0D: return "rejected: cannot set during a call";
             case 0x00: return "off (current state)";
             case 0x02: return "cinema (current state)";
             default: return "status 0x" + hex2(code);
