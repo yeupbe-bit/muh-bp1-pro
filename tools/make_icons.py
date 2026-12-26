@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Make the launcher icons from the owner's logo (bp1prologo.png).
+"""Make the launcher icons from bp1prologo.png.
 
 Run from the repository root:
 
     python tools/make_icons.py
 
 The logo is scaled with Lanczos resampling, the transparent background is
-kept, and the case gets about 10% padding on each side so round and squircle
-launcher masks do not cut it. Needs Pillow (pip install pillow).
+kept, and the case fills about 64% of each canvas so it reads large on the
+home screen. Needs Pillow (pip install pillow).
 """
 import os
 from PIL import Image
@@ -20,9 +20,10 @@ OUT = {
     96: "src/main/res/mipmap-xhdpi/ic_launcher.png",
     144: "src/main/res/mipmap-xxhdpi/ic_launcher.png",
     192: "src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    432: "src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
     512: "icon/ic_launcher-512.png",
 }
-PADDING = 0.10  # each side, part of the icon size
+CASE_SCALE = 0.64  # case side as a fraction of the canvas side
 
 
 def resize_rgba(im, size):
@@ -52,7 +53,7 @@ def resize_rgba(im, size):
 def make_icon(src, size):
     im = src.convert("RGBA")
     im = im.crop(im.getchannel("A").getbbox())
-    inner = max(1, round(size * (1 - 2 * PADDING)))
+    inner = max(1, round(size * CASE_SCALE))
     bw, bh = im.size
     scale = inner / max(bw, bh)
     tw, th = max(1, round(bw * scale)), max(1, round(bh * scale))
