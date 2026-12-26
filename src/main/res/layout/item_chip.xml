@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Chip"
-    android:layout_width="match_parent" />
+    android:layout_width="match_parent"
+    android:drawableStart="@drawable/ic_music_note"
+    android:drawablePadding="6dp"
+    android:drawableTint="@color/chip_text"
+    android:gravity="center" />
