@@ -88,6 +88,9 @@
     <string name="eq_uploading">Uploading custom EQ…</string>
 
     <!-- Controls page -->
+    <string name="font">Font</string>
+    <string name="font_poppins">Poppins</string>
+    <string name="font_dm_sans">DM Sans</string>
     <string name="switches">Switches</string>
     <string name="in_ear">In-ear detection</string>
     <string name="game_mode">Low-latency game mode</string>
