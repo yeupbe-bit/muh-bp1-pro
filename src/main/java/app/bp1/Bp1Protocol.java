@@ -39,6 +39,12 @@ final class Bp1Protocol {
         EXPECTED_LEN[0x35] = 3; // AA 35 <wear state>
         EXPECTED_LEN[0x42] = 3; // AA 42 <spatial mode>
         EXPECTED_LEN[0x43] = 3; // AA 43 <ack or state>
+        EXPECTED_LEN[0x54] = 3; // AA 54 <ack> (bass boost)
+        EXPECTED_LEN[0x74] = 3; // AA 74 <ldac on/off>
+        EXPECTED_LEN[0x75] = 3; // AA 75 <ack> (ldac)
+        EXPECTED_LEN[0x92] = 3; // AA 92 <ack> (dynamic sound)
+        // AA 53 and AA 91 can carry an extra strength byte, so they are left
+        // without a fixed length and end at the next AA marker or read end.
     }
 
     static final int UNSET = 0xFF;
@@ -49,6 +55,12 @@ final class Bp1Protocol {
     static final String[] ANC_NAMES = {"Off", "Cancel", "Transparent"};
     static final String[] ANC_PRESET_NAMES = {"Commute", "Indoor", "Outdoor"};
     static final String[] SPATIAL_NAMES = {"Off", "Music", "Cinema"};
+    /** Dynamic sound modes from DynamicSoundLayout: 00, 01, 02. */
+    static final int DYNAMIC_NORMAL = 0;
+    static final int DYNAMIC_BASS = 1;
+    static final int DYNAMIC_BALANCE = 2;
+    static final String[] DYNAMIC_NAMES = {"Off", "Bass boost", "Dynamic balance"};
+    static final int DYNAMIC_LEVEL_MAX = 3;
 
     /** Gesture click order used by the UI: single, double, triple, long. */
     static final int[] CLICK_OPS = {0x01, 0x03, 0x00, 0x04};
@@ -159,6 +171,81 @@ final class Bp1Protocol {
 
     static byte[] modeSet(boolean lowLatency) {
         return hex("BA24" + (lowLatency ? "01" : "00"));
+    }
+
+    /**
+     * Bass boost switch (Baseus Home "Bass Boost"): BA53 query, AA53 state,
+     * BA54 01/00 set, AA54 ack. Source: EarphoneFunctionShowFragmentNewUI
+     * (Setting.i sends "BA54"+cmd; AA53/AA54 handlers) and
+     * EarSoundSettingViewModel (M sends BA53, P sends BA54).
+     */
+    static byte[] bassQuery() {
+        return hex("BA53");
+    }
+
+    static byte[] bassSet(boolean on) {
+        return hex(on ? "BA5401" : "BA5400");
+    }
+
+    /**
+     * LDAC switch: BA74 query, AA74 01 on / 00 off, BA75 01/00 set, AA75 ack.
+     * Source: LdacSettingActivity (o1 sends BA74, r1 sends BA75+flag) and
+     * HeadPhoneMainActivity.F/G (AA74/AA75).
+     */
+    static byte[] ldacQuery() {
+        return hex("BA74");
+    }
+
+    static byte[] ldacSet(boolean on) {
+        return hex(on ? "BA7501" : "BA7500");
+    }
+
+    /**
+     * Dynamic sound panel: BA91 query, AA91 &lt;mode&gt; [&lt;level&gt;] state,
+     * BA92 &lt;mode&gt; [&lt;level&gt;] set, AA92 ack. Modes: 00 Normal, 01 Bass
+     * boost, 02 Dynamic balance. The level (1..3) is only for mode 01.
+     * Source: DynamicSoundLayout (values 00/01/02), SoundEffectsManger.y/K,
+     * HeadPhoneMainActivity.k5/r/s ("BA92" + value + 2-digit level; AA91
+     * handler parses mode + level; AA92 01 = ok). The BA91 query bytes come
+     * from the PairFree Baseus reference, not from a literal in the 2.19 APK.
+     */
+    static byte[] dynamicQuery() {
+        return hex("BA91");
+    }
+
+    /** mode 0..2; level 1..3 for mode 01, or 0 to leave the level out. */
+    static byte[] dynamicSet(int mode, int level) {
+        if (mode < 0 || mode > 2) throw new IllegalArgumentException("dynamic mode " + mode);
+        StringBuilder sb = new StringBuilder("BA92").append(hex2(mode));
+        if (level != 0) {
+            if (mode != DYNAMIC_BASS) throw new IllegalArgumentException("dynamic level needs bass mode");
+            if (level < 1 || level > DYNAMIC_LEVEL_MAX) {
+                throw new IllegalArgumentException("dynamic level " + level);
+            }
+            sb.append(hex2(level));
+        }
+        return hex(sb.toString());
+    }
+
+    static byte[] dynamicBassLevel(int level) {
+        return dynamicSet(DYNAMIC_BASS, level);
+    }
+
+    static String dynamicName(int mode) {
+        if (mode >= 0 && mode < DYNAMIC_NAMES.length) return DYNAMIC_NAMES[mode];
+        return "mode " + mode;
+    }
+
+    /** Plain-English meaning of an AA54 / AA75 / AA92 set result byte. */
+    static String setAckText(int code) {
+        switch (code) {
+            case 0x01: return "ok";
+            case 0x0A: return "rejected: LHDC codec active. Change the phone codec first.";
+            case 0x0B: return "rejected: LDAC codec active. Turn LDAC off first.";
+            case 0x0C: return "rejected: connect both earbuds first";
+            case 0x0D: return "rejected: cannot change during a call";
+            default: return "failed (code 0x" + hex2(code) + ")";
+        }
     }
 
     // ---- stream parser ---------------------------------------------------
@@ -303,6 +390,20 @@ final class Bp1Protocol {
                 return "8D spatial: " + spatialName(v);
             case 0x43:
                 return "8D ack: " + spatialAckText(v);
+            case 0x53:
+                return "bass boost: " + (v == 1 ? "on" : "off")
+                        + (frame.length >= 4 ? ", level " + (frame[3] & 0xFF) : "");
+            case 0x54:
+                return "bass boost ack: " + setAckText(v);
+            case 0x74:
+                return "LDAC: " + (v == 1 ? "on" : "off");
+            case 0x75:
+                return "LDAC ack: " + setAckText(v);
+            case 0x91:
+                return "dynamic sound: " + dynamicName(v)
+                        + (frame.length >= 4 ? ", level " + (frame[3] & 0xFF) : "");
+            case 0x92:
+                return "dynamic sound ack: " + setAckText(v);
             case 0x23:
                 return "low-latency mode: " + (v == 1 ? "on" : "off");
             case 0x24:
