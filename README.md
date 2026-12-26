@@ -70,3 +70,6 @@ writes `src/main/res/mipmap-*/ic_launcher.png` (48 / 72 / 96 / 144 / 192 px),
 `src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png` (432 px) and
 `icon/ic_launcher-512.png`. The workflow `.github/workflows/icons.yml` runs
 the script and commits the icons when the logo or the script changes.
+
+Chip and tab labels use Bodoni Moda, licensed under the SIL Open Font
+License 1.1; see `src/main/assets/OFL.txt`.
