@@ -1,0 +1,29 @@
+name: Make font
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  font:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Bodoni Moda from Google Fonts
+        run: |
+          mkdir -p src/main/res/font
+          curl -sL "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/BodoniModa%5Bopsz,wght%5D.ttf" -o src/main/res/font/bodoni_moda.ttf
+          test -s src/main/res/font/bodoni_moda.ttf
+      - name: Commit font
+        run: |
+          if git diff --quiet; then
+            echo "Font is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/res/font/bodoni_moda.ttf
+          git commit -m "Add Bodoni Moda font"
+          git push
