@@ -105,6 +105,11 @@
     <string name="gesture_action">Action</string>
     <string name="save_gesture">Save gesture</string>
     <string name="gesture_saved">Gesture saved</string>
+    <string name="gesture_saving">Gesture save in progress</string>
+    <string name="gesture_failed">Gesture save failed</string>
+    <string name="gesture_needs_both">Gesture save failed: connect both earbuds</string>
+    <string name="gesture_in_call">Gesture save failed: cannot change during a call</string>
+    <string name="gesture_failed_code">Gesture save failed (code %1$d)</string>
     <string name="gestures_saved_title">Last saved from this app (left / right)</string>
     <string name="not_set">not set</string>
     <string name="tap_single">Single</string>
