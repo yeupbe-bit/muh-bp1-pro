@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/tvBand"
+        android:layout_width="118dp"
+        android:layout_height="wrap_content"
+        android:textColor="@color/dim"
+        android:textSize="12sp" />
+
+    <SeekBar
+        android:id="@+id/seekBand"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:max="24"
+        android:progressBackgroundTint="@color/chip"
+        android:progressTint="@color/accent"
+        android:thumbTint="@color/accent" />
+</LinearLayout>

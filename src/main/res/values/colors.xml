@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E1422</color>
+    <color name="card">#1A2235</color>
+    <color name="chip">#263049</color>
+    <color name="chip_pressed">#34415F</color>
+    <color name="accent">#5B8CFF</color>
+    <color name="accent_pressed">#4572E0</color>
+    <color name="text">#F2F5FF</color>
+    <color name="dim">#8D99B5</color>
+    <color name="danger">#FF6B6B</color>
+    <color name="log_bg">#111827</color>
+</resources>
