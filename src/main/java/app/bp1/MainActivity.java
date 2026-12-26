@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
     // ---- views -----------------------------------------------------------
     private TextView tvStatus, btnConnect;
     private final TextView[] batteryViews = new TextView[3];
-    private TextView tabSound, tabEqualizer, tabControls;
+    private View tabSound, tabEqualizer, tabControls;
     private View pageSound, pageEqualizer, pageControls;
     private TextView[] ancChips, spatialChips, eqChips;
     private TextView[] dynamicChips, dynamicLevelChips;
@@ -408,9 +408,12 @@ public class MainActivity extends Activity {
         swInEar.setOnClickListener(v -> onSwitchTapped(swInEar, "BA26"));
         swGame.setOnClickListener(v -> onSwitchTapped(swGame, "BA24"));
 
-        setupSpinner(spClick, Bp1Protocol.CLICK_NAMES);
-        setupSpinner(spSide, Bp1Protocol.SIDE_NAMES);
-        setupSpinner(spAction, Bp1Protocol.GESTURE_NAMES);
+        setupSpinner(spClick, Bp1Protocol.CLICK_NAMES, R.layout.item_spinner_tap,
+                getString(R.string.gesture_click));
+        setupSpinner(spSide, Bp1Protocol.SIDE_NAMES, R.layout.item_spinner_side,
+                getString(R.string.gesture_side));
+        setupSpinner(spAction, Bp1Protocol.GESTURE_NAMES, R.layout.item_spinner_action,
+                getString(R.string.gesture_action));
 
         findViewById(R.id.btnSaveGesture).setOnClickListener(v -> saveGesture());
         findViewById(R.id.btnClearLog).setOnClickListener(v -> {
@@ -420,10 +423,12 @@ public class MainActivity extends Activity {
         showGestures();
     }
 
-    private void setupSpinner(Spinner spinner, String[] items) {
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_spinner, items);
+    private void setupSpinner(Spinner spinner, String[] items, int itemLayout, String label) {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, itemLayout, items);
         adapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         spinner.setAdapter(adapter);
+        spinner.setContentDescription(label);
+        spinner.setTooltipText(label);
     }
 
     // ======================================================================
@@ -1229,7 +1234,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(restoreStatus);
         tvStatus.setText(baseStatus);
         tvStatus.setTextColor(getColor(R.color.dim));
-        btnConnect.setText(R.string.cancel_connection);
+        setConnectButton(R.drawable.ic_close, R.string.cancel_connection);
         btnConnect.setBackgroundResource(R.drawable.bg_chip);
     }
 
@@ -1240,7 +1245,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(restoreStatus);
         tvStatus.setText(baseStatus);
         tvStatus.setTextColor(getColor(R.color.dim));
-        btnConnect.setText(R.string.disconnect);
+        setConnectButton(R.drawable.ic_close, R.string.disconnect);
         btnConnect.setBackgroundResource(R.drawable.bg_chip);
     }
 
@@ -1250,8 +1255,16 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(restoreStatus);
         tvStatus.setText(message != null ? message : baseStatus);
         tvStatus.setTextColor(getColor(message != null ? R.color.text : R.color.dim));
-        btnConnect.setText(R.string.connect);
+        setConnectButton(R.drawable.ic_bluetooth, R.string.connect);
         btnConnect.setBackgroundResource(R.drawable.bg_primary);
+    }
+
+    /** Sets the header button text, leading icon and TalkBack label together. */
+    private void setConnectButton(int iconRes, int textRes) {
+        btnConnect.setText(textRes);
+        btnConnect.setCompoundDrawablesRelativeWithIntrinsicBounds(iconRes, 0, 0, 0);
+        btnConnect.setContentDescription(getString(textRes));
+        btnConnect.setTooltipText(getString(textRes));
     }
 
     /** Clears every mirrored state so nothing stale stays on screen. */
